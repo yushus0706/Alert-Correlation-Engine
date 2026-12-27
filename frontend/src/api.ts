@@ -1,5 +1,6 @@
 import type {
   AttackStoryDetail,
+  AuditLogEntry,
   BenchmarksResponse,
   DemoAccountInfo,
   RawAlertsResponse,
@@ -113,6 +114,7 @@ export const api = {
   },
 
   getBenchmarks: () => request<BenchmarksResponse>('/api/benchmarks'),
+  getAuditLogs: () => request<AuditLogEntry[]>('/api/audit'),
 };
 
 export { ApiError };

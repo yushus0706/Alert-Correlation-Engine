@@ -202,3 +202,13 @@ export interface UploadCsvResponse {
   compression_ratio_pct: number;
   message: string;
 }
+
+export interface AuditLogEntry {
+  id: number;
+  actor: string;
+  role: UserRole;
+  action: string;
+  target_id: string;
+  detail: string;
+  created_at: string;
+}

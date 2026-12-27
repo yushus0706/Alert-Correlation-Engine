@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   BarChart3,
+  ClipboardList,
   Layers,
   LogOut,
   Shield,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, ApiError } from './api';
 import { AttackGraphPanel } from './components/AttackGraphPanel';
+import { AuditLogView } from './components/AuditLogView';
 import { AuthModal } from './components/AuthModal';
 import { BenchmarksView } from './components/BenchmarksView';
 import { CsvUploadModal } from './components/CsvUploadModal';
@@ -27,7 +29,7 @@ import type {
   UserProfile,
 } from './types';
 
-type ActiveTab = 'firehose' | 'command' | 'benchmarks';
+type ActiveTab = 'firehose' | 'command' | 'benchmarks' | 'audit';
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -195,6 +197,9 @@ export default function App() {
                 ['firehose', 'Raw firehose', Activity],
                 ['command', 'Command center', Layers],
                 ['benchmarks', 'Benchmarks', BarChart3],
+                ...(user.role === 'admin'
+                  ? ([['audit', 'Audit log', ClipboardList]] as const)
+                  : ([] as const)),
               ] as const
             ).map(([id, label, Icon]) => {
               const active = activeTab === id;
@@ -374,6 +379,8 @@ export default function App() {
         )}
 
         {activeTab === 'benchmarks' && <BenchmarksView />}
+
+        {activeTab === 'audit' && <AuditLogView />}
       </main>
 
       {switchModalOpen && (
@@ -382,6 +389,9 @@ export default function App() {
           onClose={() => setSwitchModalOpen(false)}
           onAuthenticated={(profile) => {
             setUser(profile);
+            if (profile.role !== 'admin' && activeTab === 'audit') {
+              setActiveTab('command');
+            }
             setSwitchModalOpen(false);
           }}
         />
