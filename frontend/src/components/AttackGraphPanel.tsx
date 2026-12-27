@@ -60,7 +60,9 @@ function SocHostNode({ data }: NodeProps<Node<SocNodeData>>) {
       className="min-w-[168px] rounded-lg border bg-surface px-3 py-2.5"
       style={{ borderColor, boxShadow: '0 4px 16px rgba(0,0,0,0.35)' }}
     >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-line-strong" />
+      <Handle id="left-tgt" type="target" position={Position.Left} className="!h-2 !w-2 !border-0 !bg-line-strong" />
+      <Handle id="top-tgt" type="target" position={Position.Top} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
+      <Handle id="bottom-tgt" type="target" position={Position.Bottom} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
       <div className="flex items-center gap-2.5">
         <div
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md"
@@ -87,7 +89,9 @@ function SocHostNode({ data }: NodeProps<Node<SocNodeData>>) {
         </span>
         <span>{data.tactics.length} {data.tactics.length === 1 ? 'tactic' : 'tactics'}</span>
       </div>
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-line-strong" />
+      <Handle id="right-src" type="source" position={Position.Right} className="!h-2 !w-2 !border-0 !bg-line-strong" />
+      <Handle id="top-src" type="source" position={Position.Top} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
+      <Handle id="bottom-src" type="source" position={Position.Bottom} className="!h-1.5 !w-1.5 !border-0 !bg-transparent" />
     </div>
   );
 }
@@ -101,12 +105,14 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
     const criticals = story.graph_nodes.filter((n) => n.node_type === 'critical_asset');
 
     const laidOut: Node<SocNodeData>[] = [];
-    const colGap = 350;
-    const rowGap = 156;
+    const colGap = 360;
+    const rowGap = 185;
+    const nodeCol = new Map<string, number>();
 
     const placeColumn = (group: StoryGraphNode[], colIndex: number) => {
       const totalH = (group.length - 1) * rowGap;
       group.forEach((n, idx) => {
+        nodeCol.set(n.id, colIndex);
         laidOut.push({
           id: n.id,
           type: 'socHost',
@@ -135,12 +141,36 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
             ? '#f59e0b'
             : '#10b981';
 
+      const srcCol = nodeCol.get(e.source) ?? 0;
+      const tgtCol = nodeCol.get(e.target) ?? 0;
+      const isBackward = srcCol > tgtCol;
+      const isSkipForward = tgtCol - srcCol >= 2;
+      const isSameCol = srcCol === tgtCol;
+
+      let sourceHandle = 'right-src';
+      let targetHandle = 'left-tgt';
+      let offset = 28;
+      if (isBackward) {
+        sourceHandle = 'bottom-src';
+        targetHandle = 'bottom-tgt';
+        offset = 56;
+      } else if (isSkipForward) {
+        sourceHandle = 'top-src';
+        targetHandle = 'top-tgt';
+        offset = 44;
+      } else if (isSameCol) {
+        sourceHandle = 'right-src';
+        targetHandle = 'left-tgt';
+      }
+
       return {
         id: e.id,
         source: e.source,
         target: e.target,
+        sourceHandle,
+        targetHandle,
         type: 'smoothstep',
-        pathOptions: { borderRadius: 12 },
+        pathOptions: { borderRadius: 14, offset },
         label: `${e.tactic} (${e.alert_count})`,
         labelStyle: {
           fill: isSelected ? '#09090b' : '#fafafa',
@@ -207,7 +237,8 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
           edges={edges}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.22 }}
+          fitViewOptions={{ padding: 0.24 }}
+          nodesConnectable={false}
           proOptions={{ hideAttribution: true }}
           onEdgeClick={(_ev, edge) => {
             const matched = story.graph_edges.find((e) => e.id === edge.id) ?? null;
