@@ -1,0 +1,54 @@
+{
+  "skills": {
+    "fastapi": {
+      "commit": "a2041abbd9a840b67d3e0567852ac548303bbdde",
+      "computedHash": "c7352a891661cb363b34efb64ff6d5156dec150f3959f52d6582f054e1502cec",
+      "skillPath": "fastapi/.agents/skills/fastapi/SKILL.md",
+      "source": "fastapi/fastapi",
+      "sourceType": "github"
+    },
+    "find-skills": {
+      "commit": "cf40f6eb937e8ec9212250622e95d59b276f6802",
+      "computedHash": "049631f8f56e3cab50f24a50e0f05aaa2ba8f0181e68e15b4566dad0e5c03883",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "hallmark": {
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572",
+      "skillPath": "skills/hallmark/SKILL.md",
+      "source": "Nutlope/hallmark",
+      "sourceType": "github"
+    },
+    "impeccable": {
+      "commit": "a80f04681feabc9dc5da8b0658a6abe35dc14d3d",
+      "computedHash": "15cf2d33fb76c6778f85707788206038de0a85d522e0469fd215100c5390c454",
+      "skillPath": ".agents/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
+    "owasp-top-10-testing": {
+      "commit": "1435efc26a73d0fcf7f8f2e572c610980716d71d",
+      "computedHash": "dc3518dd62ce6b048dad7a969adfe88ea8e4d8bb8fd9c8a1627b443c8a508996",
+      "skillPath": "skills/owasp-top-10-testing/SKILL.md",
+      "source": "usestrix/strix",
+      "sourceType": "github"
+    },
+    "security": {
+      "commit": "9568b52ea42d65d97e4e37cf90b2054b110c4f6c",
+      "computedHash": "808b294378f75270a7a1deed25fe5ca4f602ca99180ef5ca5d6da8b2f67f27a0",
+      "skillPath": "plugins/trust-and-safety/skills/security/SKILL.md",
+      "source": "microsoft/hve-core",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -1,0 +1,175 @@
+/* Hallmark · shape: app screen · genre: technical · theme: custom (Linear x CrowdStrike dark) · v2.0.0 */
+/* Critique: SOC command surface prioritizing alert compression legibility, kill-chain topology, and exact risk decomposition with zero decoration. */
+/* Waived: dark polarity, #09090B/#111113/#18181B palette, Inter + JetBrains Mono, Red/Amber/Emerald risk signals explicitly pinned by brief. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #09090b;
+  --bg-surface: #111113;
+  --bg-elevated: #18181b;
+  --bg-hover: #1f1f23;
+  --border-subtle: #27272a;
+  --border-strong: #3f3f46;
+
+  --text-primary: #fafafa;
+  --text-secondary: #d4d4d8;
+  --text-muted: #a1a1aa;
+
+  --risk-critical: #ef4444;
+  --risk-critical-soft: rgba(239, 68, 68, 0.14);
+  --risk-critical-border: rgba(239, 68, 68, 0.36);
+
+  --risk-amber: #f59e0b;
+  --risk-amber-soft: rgba(245, 158, 11, 0.14);
+  --risk-amber-border: rgba(245, 158, 11, 0.36);
+
+  --risk-emerald: #10b981;
+  --risk-emerald-soft: rgba(16, 185, 129, 0.14);
+  --risk-emerald-border: rgba(16, 185, 129, 0.36);
+
+  --series-severity: #ef4444;
+  --series-progression: #f59e0b;
+  --series-blast: #a1a1aa;
+  --series-volume: #52525b;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --focus-ring: #fafafa;
+  --scrollbar-thumb: #3f3f46;
+  --scrollbar-track: #111113;
+  --dur-micro: 120ms;
+  --dur-short: 180ms;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  * {
+    box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  *::selection {
+    background-color: var(--text-primary);
+    color: var(--bg-canvas);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth hairline scrollbars for high-density SOC panes */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+}
+
+/* React Flow theme integration */
+.react-flow {
+  --xy-background-color: var(--bg-canvas);
+  --xy-controls-button-background-color: var(--bg-elevated);
+  --xy-controls-button-background-color-hover: var(--bg-hover);
+  --xy-controls-button-color: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-subtle);
+  --xy-edge-label-background-color: var(--bg-elevated);
+}
+
+.react-flow__controls {
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.react-flow__controls-button {
+  width: 26px;
+  height: 26px;
+}
+
+.react-flow__edge-path.edge-animated-critical {
+  stroke-dasharray: 6 4;
+  animation: dash-flow 1.2s linear infinite;
+}
+
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Range sliders tuned to monochrome zinc aesthetic */
+input[type='range'].soc-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--border-strong);
+  cursor: pointer;
+}
+
+input[type='range'].soc-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  border: 2px solid var(--bg-canvas);
+}
+
+input[type='range'].soc-slider::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: var(--text-primary);
+  border: 2px solid var(--bg-canvas);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__edge-path.edge-animated-critical {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
