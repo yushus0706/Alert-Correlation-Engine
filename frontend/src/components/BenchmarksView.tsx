@@ -111,6 +111,7 @@ export function BenchmarksView() {
                   stroke="#10b981"
                   strokeWidth={2.2}
                   dot={{ r: 3 }}
+                  isAnimationActive={false}
                 />
                 <Line
                   type="monotone"
@@ -120,6 +121,7 @@ export function BenchmarksView() {
                   strokeWidth={1.6}
                   strokeDasharray="5 4"
                   dot={false}
+                  isAnimationActive={false}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -140,8 +142,8 @@ export function BenchmarksView() {
                 <YAxis stroke="#a1a1aa" fontSize={11} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => `${v}%`} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
-                <Bar dataKey="precision" name="C2 Engine" fill="#ef4444" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="baseline" name="Unranked queue" fill="#3f3f46" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="precision" name="C2 Engine" fill="#ef4444" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="baseline" name="Unranked queue" fill="#3f3f46" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -160,7 +162,7 @@ export function BenchmarksView() {
                 <XAxis dataKey="story_id" stroke="#a1a1aa" fontSize={10} />
                 <YAxis stroke="#a1a1aa" fontSize={11} domain={[0, 100]} tickFormatter={(v) => `${v}%`} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => `${v}%`} />
-                <Bar dataKey="purity" name="Campaign purity %" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="purity" name="Campaign purity %" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -183,7 +185,7 @@ export function BenchmarksView() {
                 <XAxis type="number" stroke="#a1a1aa" fontSize={11} tickFormatter={(v) => `${v}%`} />
                 <YAxis type="category" dataKey="feature" stroke="#a1a1aa" fontSize={10} width={145} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(v: number) => `${v}%`} />
-                <Bar dataKey="importance" name="Gain share %" fill="#fafafa" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="importance" name="Gain share %" fill="#fafafa" radius={[0, 4, 4, 0]} isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

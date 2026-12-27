@@ -101,8 +101,8 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
     const criticals = story.graph_nodes.filter((n) => n.node_type === 'critical_asset');
 
     const laidOut: Node<SocNodeData>[] = [];
-    const colGap = 250;
-    const rowGap = 112;
+    const colGap = 350;
+    const rowGap = 156;
 
     const placeColumn = (group: StoryGraphNode[], colIndex: number) => {
       const totalH = (group.length - 1) * rowGap;
@@ -139,6 +139,8 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
         id: e.id,
         source: e.source,
         target: e.target,
+        type: 'smoothstep',
+        pathOptions: { borderRadius: 12 },
         label: `${e.tactic} (${e.alert_count})`,
         labelStyle: {
           fill: isSelected ? '#09090b' : '#fafafa',
@@ -205,7 +207,7 @@ export function AttackGraphPanel({ story, selectedEdgeId, onSelectEdge }: Attack
           edges={edges}
           nodeTypes={nodeTypes}
           fitView
-          fitViewOptions={{ padding: 0.28 }}
+          fitViewOptions={{ padding: 0.22 }}
           proOptions={{ hideAttribution: true }}
           onEdgeClick={(_ev, edge) => {
             const matched = story.graph_edges.find((e) => e.id === edge.id) ?? null;

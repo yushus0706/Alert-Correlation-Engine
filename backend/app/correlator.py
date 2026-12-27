@@ -39,10 +39,18 @@ TACTIC_ORDER = [
 BUCKET_MINUTES = 30
 
 
+_RFC1918_NETWORKS = (
+    ipaddress.ip_network("10.0.0.0/8"),
+    ipaddress.ip_network("172.16.0.0/12"),
+    ipaddress.ip_network("192.168.0.0/16"),
+)
+
+
 def _is_internal_ip(ip_str: str) -> bool:
+    """Treat strictly RFC 1918 LAN addresses as internal (RFC 5737 TEST-NET IPs are external actors)."""
     try:
         addr = ipaddress.ip_address(ip_str)
-        return addr.is_private
+        return any(addr in net for net in _RFC1918_NETWORKS)
     except ValueError:
         return False
 
