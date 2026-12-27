@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     ai_brief_daily_cap: int = Field(default=20, ge=1, le=200)
     ai_brief_max_tokens: int = Field(default=350, ge=64, le=1000)
 
+    # Optional override to keep one-click demo buttons usable for public hackathon judging
+    # even when APP_ENV=production (API docs & verbose errors remain disabled).
+    enable_demo_login: bool | None = None
+
     @field_validator("jwt_secret_key")
     @classmethod
     def validate_secret_length(cls, value: str) -> str:
@@ -61,6 +65,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def demo_login_allowed(self) -> bool:
+        if self.enable_demo_login is not None:
+            return self.enable_demo_login
+        return not self.is_production
 
     @property
     def cors_origins(self) -> list[str]:

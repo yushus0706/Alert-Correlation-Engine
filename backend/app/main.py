@@ -10,9 +10,12 @@ from datetime import datetime, timezone
 from typing import Annotated, Any
 
 import pandas as pd
+from pathlib import Path
+
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from sqlalchemy import select
@@ -189,7 +192,7 @@ def health(request: Request) -> HealthResponse:
 @limiter.limit(settings.rate_limit_default)
 def demo_accounts(request: Request) -> list[DemoAccountInfo]:
     cfg = get_settings()
-    if cfg.is_production:
+    if not cfg.demo_login_allowed:
         return []
     return [
         DemoAccountInfo(
@@ -211,7 +214,7 @@ def demo_accounts(request: Request) -> list[DemoAccountInfo]:
 @limiter.limit(settings.rate_limit_login)
 def demo_login(request: Request, role: str, response: Response, session: SessionDep) -> UserProfile:
     cfg = get_settings()
-    if cfg.is_production:
+    if not cfg.demo_login_allowed:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo login disabled in production.")
     if role == "analyst":
         user = user_store.get_by_username(cfg.demo_analyst_username)
@@ -581,3 +584,24 @@ def list_audit_logs(request: Request, _admin: AdminUserDep, session: SessionDep)
         )
         for r in rows
     ]
+
+
+# ── Static Frontend SPA Serving (Production single-container deploy) ──────────
+_FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend_dist"
+if not _FRONTEND_DIST.is_dir():
+    _FRONTEND_DIST = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+if _FRONTEND_DIST.is_dir():
+    _assets_dir = _FRONTEND_DIST / "assets"
+    if _assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_assets_dir)), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def serve_spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found.")
+        candidate = (_FRONTEND_DIST / full_path).resolve()
+        if candidate.is_file() and candidate.is_relative_to(_FRONTEND_DIST.resolve()):
+            return FileResponse(str(candidate))
+        return FileResponse(str(_FRONTEND_DIST / "index.html"))
+

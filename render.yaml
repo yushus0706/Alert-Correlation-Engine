@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: alert-correlation-engine
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ENABLE_DEMO_LOGIN
+        value: "true"
+      - key: DEMO_ADMIN_USERNAME
+        value: lead
+      - key: DEMO_ADMIN_PASSWORD
+        generateValue: true
+      - key: DEMO_ANALYST_USERNAME
+        value: analyst
+      - key: DEMO_ANALYST_PASSWORD
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        value: https://alert-correlation-engine.onrender.com
+      - key: DATABASE_URL
+        value: sqlite:////app/backend/data/triage.sqlite
