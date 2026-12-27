@@ -14,7 +14,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from app.config import get_settings
 from app.correlator import build_stix_bundle
 from app.database import AuditLog, IngestionRun, StoryTriage, get_session, init_db
-from app.generate_sample_data import REQUIRED_CIC_COLUMNS
+from app.generate_sample_data import REQUIRED_CIC_COLUMNS, generate_scenario_csv
 from app.pipeline import engine_state
 from app.schemas import (
     AttackStoryDetail,
@@ -556,6 +556,27 @@ async def upload_cic_csv(
         stories_created=stories_count,
         compression_ratio_pct=compression,
         message=f"Ingested {len(df)} flows and correlated {alerts_count} alerts into {stories_count} Attack Stories.",
+    )
+
+
+@app.get("/api/dataset/sample-csv", tags=["ingestion"])
+@limiter.limit(settings.rate_limit_default)
+def download_sample_csv(
+    request: Request,
+    _user: CurrentUserDep,
+    scenario: Annotated[str, Query(pattern="^(full|apt|ddos|fp_stress)$")] = "apt",
+) -> StreamingResponse:
+    df, filename = generate_scenario_csv(scenario=scenario)
+    buffer = io.StringIO()
+    df.to_csv(buffer, index=False)
+    buffer.seek(0)
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 

@@ -273,6 +273,21 @@ def test_benchmarks_values(client: TestClient) -> None:
     assert len(data["recall_curve"]) == 10
 
 
+def test_sample_csv_download_and_validation(client: TestClient) -> None:
+    client.cookies.clear()
+    assert client.get("/api/dataset/sample-csv?scenario=apt").status_code == 401
+
+    _login_as(client, "analyst")
+    assert client.get("/api/dataset/sample-csv?scenario=../../etc/passwd").status_code == 422
+
+    res = client.get("/api/dataset/sample-csv?scenario=apt")
+    assert res.status_code == 200
+    assert "text/csv" in res.headers.get("content-type", "")
+    assert "cic_ids2017_apt_campaign.csv" in res.headers.get("content-disposition", "")
+    header = {col.strip() for col in res.text.splitlines()[0].split(",")}
+    assert {"Flow ID", "Source IP", "Destination IP", "Timestamp", "Label"}.issubset(header)
+
+
 def test_login_rate_limiting_429(client: TestClient) -> None:
     statuses = []
     for _ in range(8):

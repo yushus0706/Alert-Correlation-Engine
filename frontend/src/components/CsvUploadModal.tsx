@@ -1,7 +1,14 @@
 import { useState, type ChangeEvent } from 'react';
-import { CheckCircle2, FileSpreadsheet, Upload, X } from 'lucide-react';
+import { CheckCircle2, Download, FileSpreadsheet, Upload, X } from 'lucide-react';
 import { api, ApiError } from '../api';
 import type { UploadCsvResponse } from '../types';
+
+const SAMPLE_SCENARIOS = [
+  { id: 'apt', label: 'APT kill-chain', hint: '~510 flows' },
+  { id: 'ddos', label: 'DDoS + stealth APT', hint: '~1,010 flows' },
+  { id: 'fp_stress', label: 'False-positive test', hint: '~610 flows' },
+  { id: 'full', label: 'Full demo stream', hint: '~10.4k flows' },
+] as const;
 
 interface CsvUploadModalProps {
   onClose: () => void;
@@ -120,6 +127,29 @@ export function CsvUploadModal({ onClose, onUploaded }: CsvUploadModalProps) {
             <span>{success.message}</span>
           </div>
         )}
+
+        <div className="mt-4 rounded-lg border border-line bg-canvas p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-ink">Need a test CSV?</span>
+            <span className="text-[11px] text-muted">CIC-IDS2017 schema</span>
+          </div>
+          <div className="mt-2 grid grid-cols-2 gap-1.5">
+            {SAMPLE_SCENARIOS.map((sc) => (
+              <a
+                key={sc.id}
+                href={`/api/dataset/sample-csv?scenario=${sc.id}`}
+                download
+                className="flex items-center justify-between rounded-md border border-line bg-surface px-2.5 py-1.5 text-[11px] text-ink-secondary transition-colors hover:border-line-strong hover:text-ink"
+              >
+                <span className="inline-flex items-center gap-1.5 truncate font-medium">
+                  <Download className="h-3 w-3 shrink-0 text-muted" />
+                  {sc.label}
+                </span>
+                <span className="ml-1 shrink-0 text-[10px] text-muted">{sc.hint}</span>
+              </a>
+            ))}
+          </div>
+        </div>
 
         <div className="mt-4 flex items-center justify-end gap-2">
           <button

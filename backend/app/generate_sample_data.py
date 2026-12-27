@@ -390,6 +390,101 @@ def generate_synthetic_dataset(output_path: Path | None = None, seed: int = 42) 
     return df, campaign_map
 
 
+SCENARIO_FILENAMES: dict[str, str] = {
+    "full": "cic_ids2017_demo_full.csv",
+    "apt": "cic_ids2017_apt_campaign.csv",
+    "ddos": "cic_ids2017_ddos_flood.csv",
+    "fp_stress": "cic_ids2017_fp_stress.csv",
+}
+
+
+def generate_scenario_csv(scenario: str = "full", seed: int = 101) -> tuple[pd.DataFrame, str]:
+    """
+    Generate a smaller, ready-to-upload CIC-IDS2017-schema CSV for testing /api/upload/csv.
+    Returns (DataFrame, safe_filename).
+    """
+    if scenario not in SCENARIO_FILENAMES:
+        raise ValueError(f"Unsupported scenario: {scenario}")
+
+    if scenario == "full":
+        df, _ = generate_synthetic_dataset(output_path=None, seed=42)
+        return df, SCENARIO_FILENAMES["full"]
+
+    rng = np.random.default_rng(seed)
+    base_time = datetime(2026, 12, 27, 8, 0, 0, tzinfo=timezone.utc)
+    rows: list[dict[str, object]] = []
+    flow_idx = 0
+
+    def add_row(
+        src_ip: str,
+        dst_ip: str,
+        dst_port: int,
+        ts: datetime,
+        label: str,
+        borderline: bool = False,
+    ) -> None:
+        nonlocal flow_idx
+        flow_idx += 1
+        src_port = int(rng.integers(32768, 65000))
+        feats = _borderline_benign_row(rng, dst_port) if borderline else _make_feature_row(rng, label, dst_port)
+        rec: dict[str, object] = {
+            "Flow ID": f"{src_ip}-{dst_ip}-{src_port}-{dst_port}-6-{flow_idx}",
+            " Source IP": src_ip,
+            " Source Port": src_port,
+            " Destination IP": dst_ip,
+            " Destination Port": dst_port,
+            " Protocol": 6,
+            " Timestamp": ts.strftime("%Y-%m-%d %H:%M:%S"),
+        }
+        for k, v in feats.items():
+            if k == "Destination Port":
+                continue
+            rec[f" {k}"] = v
+        rec[" Label"] = label
+        rows.append(rec)
+
+    if scenario == "apt":
+        # Two stealthy multi-stage campaigns + clean benign baseline
+        for i in range(40):
+            add_row("185.220.101.55", "192.168.10.18", int(rng.choice([22, 80, 443, 445, 5432])), base_time + timedelta(seconds=i * 8), "PortScan")
+        for i in range(36):
+            add_row("185.220.101.55", "192.168.10.18", 22, base_time + timedelta(minutes=6, seconds=i * 9), "SSH-Patator")
+        for i in range(28):
+            add_row("192.168.10.18", "198.51.100.42", 443, base_time + timedelta(minutes=12, seconds=i * 12), "Bot")
+        for i in range(30):
+            add_row("192.168.10.18", "192.168.10.60", 5432, base_time + timedelta(minutes=18, seconds=i * 14), "Infiltration")
+        for i in range(32):
+            add_row("91.240.118.90", "192.168.10.24", int(rng.choice([80, 443, 8080])), base_time + timedelta(hours=1, seconds=i * 10), "Web Attack")
+        for i in range(24):
+            add_row("192.168.10.24", "192.168.10.61", 3306, base_time + timedelta(hours=1, minutes=8, seconds=i * 12), "Infiltration")
+        for i in range(320):
+            add_row(f"192.168.10.{int(rng.integers(100, 130))}", "151.101.1.69", int(rng.choice([80, 443])), base_time + timedelta(seconds=int(rng.integers(0, 7200))), "BENIGN")
+    elif scenario == "ddos":
+        # Massive single-tactic DoS flood vs 1 stealthy multi-stage intrusion
+        for i in range(600):
+            add_row(str(rng.choice(["203.0.113.10", "203.0.113.11", "203.0.113.12"])), "192.168.10.80", 80, base_time + timedelta(seconds=i), "DoS/DDoS")
+        for i in range(18):
+            add_row("194.26.135.70", "192.168.10.30", 22, base_time + timedelta(hours=1, seconds=i * 12), "SSH-Patator")
+        for i in range(16):
+            add_row("192.168.10.30", "198.51.100.88", 443, base_time + timedelta(hours=1, minutes=6, seconds=i * 15), "Bot")
+        for i in range(16):
+            add_row("192.168.10.30", "192.168.10.55", 1433, base_time + timedelta(hours=1, minutes=12, seconds=i * 18), "Infiltration")
+        for i in range(360):
+            add_row(f"192.168.10.{int(rng.integers(100, 130))}", "142.250.190.78", 443, base_time + timedelta(seconds=int(rng.integers(0, 7200))), "BENIGN")
+    else:  # fp_stress
+        # Heavy borderline benign scanners/backups + 1 real infiltration
+        for i in range(260):
+            add_row(str(rng.choice(["10.0.5.10", "10.0.5.11"])), f"192.168.10.{int(rng.integers(140, 145))}", int(rng.choice([22, 80, 443, 8080])), base_time + timedelta(seconds=i * 5), "BENIGN", borderline=True)
+        for i in range(26):
+            add_row("185.191.171.44", "192.168.10.20", 443, base_time + timedelta(hours=1, seconds=i * 10), "Web Attack")
+        for i in range(24):
+            add_row("192.168.10.20", "192.168.10.50", 5432, base_time + timedelta(hours=1, minutes=8, seconds=i * 12), "Infiltration")
+        for i in range(300):
+            add_row(f"192.168.10.{int(rng.integers(100, 130))}", "52.94.236.248", 443, base_time + timedelta(seconds=int(rng.integers(0, 7200))), "BENIGN")
+
+    return pd.DataFrame(rows), SCENARIO_FILENAMES[scenario]
+
+
 if __name__ == "__main__":
     target = Path(__file__).resolve().parent.parent / "data" / "raw" / "sample_cic_ids2017.csv"
     frame, _ = generate_synthetic_dataset(target)
