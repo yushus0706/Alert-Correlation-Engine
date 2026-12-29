@@ -1,67 +1,130 @@
-# C2: SOC Alert Correlation & Risk-Prioritization Engine
+# C2: Alert Correlation & Risk-Prioritization Engine
 
-*"The Alerts Nobody Opens"* — a production-hardened SOC command center that ingests **CIC-IDS2017 (`TrafficLabelling`)** network flow data, runs a zero-leakage **LightGBM** multi-class detector with **exact TreeSHAP (`pred_contrib=True`)** feature attribution, correlates raw detections into unified **Attack Stories** using sliding **30-minute time buckets** and a **NetworkX host-interaction graph**, and ranks them by an explainable **0–100 Risk Score**.
+**Turning noisy SIEM firehoses into ranked, explainable attack stories.**
+
+**Live Demo:** [alert-correlation-engine.onrender.com](https://alert-correlation-engine.onrender.com/)
+
+---
+
+## The Problem
+
+Modern Security Operations Centers (SOCs) drown in disconnected, chronological alerts. Industry studies show roughly **22% of alerts go uninvestigated**—and noisy volumetric events like DDoS floods or isolated port scans routinely bury stealthy, multi-stage intrusions.
+
+**C2** ingests **CIC-IDS2017 (`TrafficLabelling`)** network flow telemetry, runs a zero-leakage **LightGBM** multi-class detector with exact **TreeSHAP** attributions, correlates related alerts across **30-minute sliding windows** and **NetworkX host-interaction graphs**, and ranks unified **Attack Stories** using an explainable **0–100 Risk Score**.
 
 ---
 
 ## Architecture
 
-- **Backend (`/backend`):** Python 3.11+ · FastAPI · Pydantic v2 · LightGBM · NetworkX · Pandas/NumPy · SQLite via SQLAlchemy ORM (parameterized queries) · `slowapi` rate limiting · `python-jose` + `bcrypt` (HttpOnly JWT cookies + double-submit CSRF protection)
-- **Frontend (`/frontend`):** Vite · React 18 · TypeScript · Tailwind CSS · `@xyflow/react` (interactive attack graphs) · `recharts` (benchmarks) · `lucide-react`
+```mermaid
+flowchart LR
+  A["CIC-IDS2017 Flow Telemetry"] --> B["LightGBM Detector (numeric features only)"]
+  B --> C["Alert Stream + TreeSHAP Attribution"]
+  C --> D["30-min Windows + NetworkX Connected Components"]
+  D --> E["Attack Stories (0-100 Risk Score)"]
+  E --> F["3-Pane SOC Command Center"]
+  E --> G["Empirical Benchmarks & STIX 2.1 Export"]
+```
 
 ---
 
-## Quick Start
+## Key Capabilities
 
-### 1. Environment Configuration
-```bash
-cp .env.example .env
-# Generate a strong JWT secret:
-python3 -c "import secrets; print(secrets.token_urlsafe(48))"
-```
-
-### 2. Backend Setup & Tests
-```bash
-cd backend
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-
-# Run automated pytest suite (correlation math, RBAC 401/403, CSRF 403, rate limit 429, CSV validation)
-pytest -v
-
-# Start FastAPI server (auto-generates deterministic CIC-IDS2017-schema demo stream if /data/raw is empty)
-uvicorn app.main:app --reload --port 8000
-```
-
-To use the full real **CIC-IDS2017 `TrafficLabelling`** dataset, drop one or more CSV files into `backend/data/raw/` (or upload a CSV ≤50 MB via the Admin UI).
-
-### 3. Frontend Setup
-```bash
-cd frontend
-npm install
-npm run dev
-```
-Open **http://localhost:5173** and pick a one-click demo role:
-- **SOC Analyst (read-only):** Inspect raw firehose, attack stories, React Flow graphs, TreeSHAP evidence, and benchmarks.
-- **SOC Lead / Admin:** Full access including live risk weight re-scoring, triage escalation/suppression, STIX 2.1 export, and CSV upload.
+- **Before vs. After Triage Workflow:** Switch directly from the ungrouped **Raw Firehose** (paginated, filterable SIEM alert stream) to the **3-Pane SOC Command Center**.
+- **Zero-Leakage ML Detection:** LightGBM multi-class classifier trained strictly on numerical flow features (excluding `Flow ID`, `Source IP`, `Destination IP`, `Timestamp`, and `Label`), producing realistic true positives and false positives on the held-out 40% split.
+- **Exact TreeSHAP Explainability:** Every detection and correlated story surfaces its top 3 LightGBM feature contributions (`pred_contrib=True`) alongside exact mean flow values.
+- **Interactive Attack Graph & Timeline:** React Flow topology maps external actors, internal hosts, and critical assets (RFC 1918–aware) with clickable edges and a chronological MITRE ATT&CK kill-chain timeline.
+- **Live Risk Weight Re-Scoring:** Analysts with Lead/Admin access can adjust scoring weights (`Balanced`, `Kill-chain first`, `Volume raw`, or custom sliders) and watch noisy DDoS bursts vs. stealthy APTs re-rank instantly.
+- **Role-Gated Triage & Audit Trail:** Escalate, suppress/reopen, export **STIX 2.1** JSON bundles, upload CIC-IDS2017 CSVs (≤ 50 MB) or download ready-to-test synthetic scenario CSVs (`APT`, `DDoS + APT`, `False-positive stress test`, `Full demo`). All operator actions are persisted in SQLite and viewable in the Admin **Audit Log**.
 
 ---
 
-## Key Security Controls & Deployment Checklist
+## Explainable Risk Score (0–100)
 
-- [x] **No hardcoded secrets:** Loaded via `pydantic-settings` from `.env`; `.gitignore` blocks `.env`, `*.pem`, `*.key`, `*.sqlite`, and raw dataset dumps.
-- [x] **HttpOnly JWT Cookie Auth:** Tokens stored exclusively in `HttpOnly`, `SameSite=Lax`, `Secure` (in production) cookies—never `localStorage`.
-- [x] **RBAC Enforcement:** `admin` role required for `/api/stories/rescore`, `/api/stories/{id}/triage`, `/api/upload/csv`, and `/api/audit`.
-- [x] **CSRF Protection:** Double-submit cookie (`soc_csrf_token`) + `X-CSRF-Token` header verified via `hmac.compare_digest` on all state-changing routes.
-- [x] **Strict Input Validation & XSS/SQLi Defense:** Pydantic v2 `extra="forbid"` schemas with bounded weights (`0.0–1.0`), CSV formula/control-char sanitization, zero `dangerouslySetInnerHTML`/`innerHTML`/`eval()`, SQLAlchemy ORM exclusively.
-- [x] **Hardened CSV Upload:** Extension allowlist (`.csv`), MIME validation, path traversal stripping (`os.path.basename`), 50 MB streamed cap, UTF-8 header verification before parsing.
-- [x] **Rate Limiting, CORS & Headers:** `slowapi` limits (stricter on `/api/auth/login` and `/api/upload/csv`), explicit `ALLOWED_ORIGINS` allowlist, plus `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy`, and `Strict-Transport-Security` (when `APP_ENV=production`).
-- [x] **Production Mode:** Set `APP_ENV=production` to disable `/docs`, `/redoc`, `/openapi.json`, demo one-click login, and verbose error details.
-- [x] **AI Spend Guardrail:** Optional AI brief flag defaults to `ENABLE_AI_BRIEF=false` with configurable daily cap and token ceiling.
+Each story's risk score is the exact sum of four normalized components:
 
-### Pre-Deployment Production Checklist
-1. Set `APP_ENV=production` and `COOKIE_SECURE=true` behind TLS/HTTPS.
-2. Replace `JWT_SECRET_KEY`, `DEMO_ANALYST_PASSWORD`, and `DEMO_ADMIN_PASSWORD` with strong random values.
-3. Set `ALLOWED_ORIGINS` to your exact HTTPS frontend origin(s).
-4. Run `pytest -v` in `backend/` and `npm run build` in `frontend/`.
+$$\text{Risk Score} = \text{Severity} + \text{Kill-Chain Progression} + \text{Blast Radius} + \text{Volume}$$
+
+| Component | Default Weight | Formula / Rationale |
+| --- | --- | --- |
+| **Base Severity** | `0.30` | Maximum alert-class severity weight × average LightGBM confidence |
+| **Kill-Chain Progression** | `0.35` | Multi-stage bonus across MITRE ATT&CK tactics (2+ tactics heavily prioritized, with extra credit for Recon → C2/Exfiltration) |
+| **Blast Radius** | `0.20` | Unique RFC 1918 internal targets and critical ports hit (`22`, `445`, `3306`, `5432`, `3389`, etc.) |
+| **Volume (log-scaled)** | `0.15` | `log10(alert_count + 1) / 3.5`, preventing high-volume DDoS noise from burying low-count intrusions |
+
+---
+
+## Benchmark Results (Default Demo Stream)
+
+Measured on the built-in deterministic CIC-IDS2017-schema stream (`10,415` flows, 60/40 train/test split):
+
+| Metric | Value |
+| --- | --- |
+| Raw Alerts Emitted | `1,959` *(incl. `22` held-out false positives)* |
+| Correlated Attack Stories | `17` |
+| **Alert Compression Ratio** | **`99.13%`** *(115.2× reduction)* |
+| **LightGBM Accuracy / Macro-F1** | **`99.35%` / `98.09%`** |
+| **Average Story Purity** | **`100.0%`** |
+| **Precision@5 / Precision@10** | **`80.0%` / `60.0%`** |
+| **Material Attack Recall (Top 20%)** | **`44.4%`** *(vs. `15.6%` unranked FIFO baseline)* |
+
+---
+
+## Tech Stack
+
+- **Backend:** Python 3.12 · FastAPI · Pydantic v2 · LightGBM · NetworkX · Pandas / NumPy · scikit-learn · SQLAlchemy 2.0 (SQLite) · `slowapi` · `python-jose` · `bcrypt`
+- **Frontend:** React 18 · TypeScript · Vite · Tailwind CSS · `@xyflow/react` · Recharts · `lucide-react`
+- **Deployment:** Multi-stage Docker container (Node 22 + Python 3.12 Slim, non-root `appuser`) serving both the API and static SPA from a single origin on Render.
+
+---
+
+## Security Architecture
+
+- **Authentication & Sessions:** JWT stored exclusively in `HttpOnly`, `SameSite=Lax`, `Secure` (production) cookies—never `localStorage`.
+- **RBAC:** `analyst` (read-only) vs. `admin` (re-scoring, triage, STIX export, CSV upload, audit log) enforced via FastAPI dependencies.
+- **CSRF Protection:** Double-submit cookie (`soc_csrf_token`) + `X-CSRF-Token` header verified with `hmac.compare_digest` on all state-changing routes.
+- **Validation & Hardening:** Strict Pydantic v2 `extra="forbid"` schemas, parameterized SQLAlchemy ORM queries, CSV formula/control-character sanitization, strict CSP / HSTS / `X-Frame-Options: DENY` / `X-Content-Type-Options: nosniff` / `Referrer-Policy` / `Permissions-Policy` headers, `slowapi` rate limiting, and production mode disabling OpenAPI/Swagger docs and verbose error traces.
+- **Safe Ingestion:** `.csv` extension and MIME validation, filename path-traversal stripping, UTF-8 header verification, and a streamed 50 MB upload cap.
+
+---
+
+## Project Structure
+
+```text
+├── backend/
+│   ├── app/
+│   │   ├── config.py                # Environment configuration (pydantic-settings)
+│   │   ├── correlator.py            # Time-window + NetworkX correlation & STIX 2.1 export
+│   │   ├── database.py              # SQLAlchemy ORM models (triage, audit, ingestion)
+│   │   ├── evaluator.py             # Compression, Precision@K, purity, and recall metrics
+│   │   ├── generate_sample_data.py  # Deterministic CIC-IDS2017-schema flow generator
+│   │   ├── main.py                  # FastAPI routes, middleware, and SPA serving
+│   │   ├── pipeline.py              # Thread-safe engine state & live reload
+│   │   ├── schemas.py               # Strict Pydantic v2 request/response contracts
+│   │   ├── security.py              # JWT cookies, CSRF, RBAC, rate limits, headers
+│   │   └── train_detector.py        # Zero-leakage LightGBM + TreeSHAP pipeline
+│   └── tests/
+│       └── test_api.py              # Automated API, correlation, and security test suite
+├── frontend/
+│   └── src/
+│       ├── components/
+│       │   ├── AttackGraphPanel.tsx # React Flow attack graph & kill-chain timeline
+│       │   ├── AuditLogView.tsx     # Admin-only filterable security audit log
+│       │   ├── AuthModal.tsx        # Role-aware login modal
+│       │   ├── BenchmarksView.tsx   # Recharts evaluation suite & confusion matrix
+│       │   ├── CsvUploadModal.tsx   # Validated CSV uploader & test scenario downloads
+│       │   ├── EvidenceDrawer.tsx   # Risk decomposition bar, TreeSHAP cards, triage
+│       │   ├── RawFirehoseView.tsx  # Paginated, filterable SIEM alert firehose
+│       │   └── StoryQueuePane.tsx   # Ranked story queue & live weight sliders
+│       ├── api.ts                   # Typed API client with CSRF header handling
+│       ├── App.tsx                  # App shell, KPI strip, and view routing
+│       └── types.ts                 # TypeScript contracts mirroring backend schemas
+├── Dockerfile                       # Multi-stage single-container build
+└── render.yaml                      # Render Blueprint specification
+```
+
+---
+
+## Testing
+
+The backend ships with an automated **Pytest** suite covering security headers, authentication (`401`), RBAC enforcement (`403`), CSRF rejection (`403`), rate limiting (`429`), Pydantic validation bounds (`422`), CSV upload validation (`400`/`415`), sample CSV downloads, CSV formula sanitization, correlation math, and live risk re-ranking.
