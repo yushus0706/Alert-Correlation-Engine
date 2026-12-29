@@ -54,3 +54,7 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# Local AI coding agent skills (not needed to run or deploy the app)
+.agents/
+skills-lock.json
